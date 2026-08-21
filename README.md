@@ -39,6 +39,7 @@ GELA is designed and developed by
 - Stores the PC address and access token in Android secure storage.
 - Reconnects to the remembered PC without requiring a new code.
 - Captures Georgian speech with the phone's installed speech-recognition service.
+- Accepts tapped voice and typed commands without requiring the `გელა` wake word.
 - Sends recognized or manually typed commands to the PC.
 - Displays the PC's structured execution response.
 - Keeps the command channel on the local Wi-Fi network.

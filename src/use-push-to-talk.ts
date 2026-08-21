@@ -43,7 +43,6 @@ export function usePushToTalk(onFinalTranscript: (transcript: string) => void | 
       interimResults: true,
       continuous: false,
       maxAlternatives: 1,
-      contextualStrings: ["გელა"],
     });
   }, []);
 

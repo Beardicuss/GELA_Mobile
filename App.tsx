@@ -22,6 +22,11 @@ import { cardinal as c } from "./src/theme";
 import { usePushToTalk } from "./src/use-push-to-talk";
 
 const GRID = Array.from({ length: 14 }, (_, index) => index);
+const POWER_COMMANDS: Record<string, string> = {
+  "გამორთე კომპიუტერი": "Shut down the PC in five seconds?",
+  "დაარესტარტე კომპიუტერი": "Restart the PC in five seconds?",
+  "დააძინე კომპიუტერი": "Put the PC into standby now?",
+};
 
 export default function App() {
   const [computer, setComputer] = useState<PairedComputer | null>(null);
@@ -33,7 +38,7 @@ export default function App() {
   const [result, setResult] = useState<CommandResponse | null>(null);
   const [online, setOnline] = useState(false);
 
-  const submitTranscript = async (transcript: string) => {
+  const transmitTranscript = async (transcript: string) => {
     if (!computer || !transcript.trim()) return;
     setBusy(true);
     setResult(null);
@@ -46,6 +51,18 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  };
+  const submitTranscript = async (transcript: string) => {
+    const normalized = transcript.trim().replace(/^გელა[\s,!.?]+/u, "").trim();
+    const confirmation = POWER_COMMANDS[normalized];
+    if (!confirmation) {
+      await transmitTranscript(transcript);
+      return;
+    }
+    Alert.alert("Confirm power command", confirmation, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Confirm", style: "destructive", onPress: () => void transmitTranscript(transcript) },
+    ]);
   };
   const voice = usePushToTalk(submitTranscript);
 
@@ -166,7 +183,7 @@ function Header({ computer, active, online }: { computer: PairedComputer | null;
       <Text style={styles.title}>{computer ? "Command your PC" : "Connect to Gela"}</Text>
       <Text style={styles.subtitle}>
         {computer
-          ? `Voice and text commands route directly to ${computer.computerName} over local Wi-Fi.`
+          ? `Tap or type only the command—no “გელა” wake word required. Commands route directly to ${computer.computerName}.`
           : "Enter the network address and temporary code displayed by Gela on Windows."}
       </Text>
     </View>
