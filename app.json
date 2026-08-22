@@ -12,6 +12,9 @@
     },
     "android": {
       "package": "ge.softcurse.gela.mobile",
+      "permissions": [
+        "ACCESS_WIFI_STATE"
+      ],
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#111216",
@@ -24,7 +27,7 @@
     },
     "runtimeVersion": "1.0.0",
     "plugins": [
-      "expo-dev-client",
+      "expo-notifications",
       [
         "expo-secure-store",
         {
@@ -63,6 +66,16 @@
         {
           "android": {
             "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "android": ["en", "ka"],
+            "ios": ["en", "ka"]
           }
         }
       ]
