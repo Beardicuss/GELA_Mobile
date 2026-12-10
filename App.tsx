@@ -101,7 +101,8 @@ const GRID = Array.from({ length: 14 }, (_, index) => index);
 const POWER_COMMANDS: Record<string, string> = {
   "გამორთე კომპიუტერი": "Shut down the PC in five seconds?",
   "დაარესტარტე კომპიუტერი": "Restart the PC in five seconds?",
-  "დააძინე კომპიუტერი": "Put the PC into standby now?",
+  "დაიძინე": "Put the PC into standby now?",
+  "დაი ძინე": "Put the PC into standby now?",
 };
 const ROUTINE_BLOCKED_COMMANDS = new Set([
   "გაიღვიძე",
@@ -147,6 +148,44 @@ export default function App() {
     }
   };
 
+  const wakeAndReconnect = async (target: PairedComputer, source?: CommandSource) => {
+    setBusy(true);
+    try {
+      const adapterCount = await wakeComputer(target.wakeMacAddresses);
+      if (source) {
+        await recordCommand("გაიღვიძე", source, {
+          requestId: `wake-${Date.now()}`,
+          status: "executed",
+          transcript: "გაიღვიძე",
+          message: `Wake-on-LAN signal sent to ${adapterCount} saved adapter${adapterCount === 1 ? "" : "s"}.`,
+        }, target.computerName);
+      }
+      for (let attempt = 0; attempt < 10; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        try {
+          const refreshed = await connectToPairedComputer(target);
+          await savePairedComputer(refreshed);
+          setComputers(await loadPairedComputers());
+          if (computer && computerIdentity(computer) === computerIdentity(target)) {
+            setComputer(refreshed);
+            setOnline(true);
+            setLastConnectedAt(new Date().toISOString());
+            setLastConnectionError(null);
+          }
+          Alert.alert("PC is awake", `${target.computerName} resumed and Gela reconnected automatically.`);
+          return;
+        } catch {
+          // The PC and its network adapter need a few seconds to resume.
+        }
+      }
+      Alert.alert("Wake signal sent", `Wake-on-LAN was sent to ${target.computerName}. It has not reconnected yet.`);
+    } catch (error) {
+      Alert.alert("Could not wake PC", error instanceof Error ? error.message : String(error));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const transmitTranscript = async (transcript: string, source: CommandSource = "voice") => {
     if (!computer || !transcript.trim()) return;
     setBusy(true);
@@ -177,24 +216,7 @@ export default function App() {
     const normalized = transcript.trim().replace(/^გელა[\s,!.?]+/u, "").trim();
     if (normalized === "გაიღვიძე") {
       if (!computer) return;
-      setBusy(true);
-      try {
-        const adapterCount = await wakeComputer(computer.wakeMacAddresses);
-        Alert.alert(
-          "Wake signal sent",
-          `Sent Wake-on-LAN to ${adapterCount} saved PC adapter${adapterCount === 1 ? "" : "s"}.`,
-        );
-        await recordCommand(normalized, source, {
-          requestId: `wake-${Date.now()}`,
-          status: "executed",
-          transcript: normalized,
-          message: `Wake-on-LAN signal sent to ${adapterCount} saved adapter${adapterCount === 1 ? "" : "s"}.`,
-        }, computer.computerName);
-      } catch (error) {
-        Alert.alert("Could not wake PC", error instanceof Error ? error.message : String(error));
-      } finally {
-        setBusy(false);
-      }
+      await wakeAndReconnect(computer, source);
       return;
     }
     const confirmation = POWER_COMMANDS[normalized];
@@ -525,17 +547,7 @@ export default function App() {
     }
   };
 
-  const wakeSavedComputer = async (target: PairedComputer) => {
-    setBusy(true);
-    try {
-      await wakeComputer(target.wakeMacAddresses);
-      Alert.alert("Wake signal sent", `Wake-on-LAN was sent to ${target.computerName}.`);
-    } catch (error) {
-      Alert.alert("Could not wake PC", error instanceof Error ? error.message : String(error));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const wakeSavedComputer = (target: PairedComputer) => wakeAndReconnect(target);
 
   const changeAppLanguage = async (language: AppLanguage) => {
     setCurrentLanguage(language);
@@ -628,6 +640,7 @@ export default function App() {
               onCommandChange={setCommand}
               onForget={() => confirmForgetComputer(computer)}
               onReconnect={reconnect}
+              onWake={() => void wakeAndReconnect(computer)}
               onRecognitionModeChange={toggleRecognitionMode}
               onSend={send}
               online={online}
@@ -1406,6 +1419,7 @@ function CommandPanel({
   onCommandChange,
   onForget,
   onReconnect,
+  onWake,
   onRecognitionModeChange,
   onSend,
   online,
@@ -1414,7 +1428,7 @@ function CommandPanel({
   voice,
 }: {
   busy: boolean; command: string; computer: PairedComputer; onCommandChange: (value: string) => void;
-  onForget: () => void; onReconnect: () => void; onRecognitionModeChange: () => void;
+  onForget: () => void; onReconnect: () => void; onWake: () => void; onRecognitionModeChange: () => void;
   onSend: () => void; online: boolean; recognitionMode: RecognitionMode;
   result: CommandResponse | null; voice: VoiceState;
 }) {
@@ -1432,6 +1446,7 @@ function CommandPanel({
       </View>
 
       {!online && <PrimaryButton busy={busy} disabled={false} label="RECONNECT TO SAVED PC" onPress={onReconnect} />}
+      {!online && <PrimaryButton busy={busy} disabled={false} label="WAKE SAVED PC" onPress={onWake} />}
 
       <Pressable
         accessibilityLabel={translateText("Change voice recognition engine")}

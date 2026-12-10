@@ -5,6 +5,11 @@ practical.
 
 ## Unreleased
 
+- Replaced the standby command with `დაიძინე` and accept the Georgian speech
+  recognizer's spaced `დაი ძინე` transcript as the same protected action.
+- Keep Wake-on-LAN available while the PC bridge is offline through a dedicated
+  command-screen action, repeated magic packets, and automatic reconnection.
+
 ### Added
 
 - Complete typed English and Georgian mobile-interface catalogues with a compact saved EN / KA switcher.

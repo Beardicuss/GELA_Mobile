@@ -29,7 +29,10 @@ class WakeOnLanModule(reactContext: ReactApplicationContext) :
         DatagramSocket().use { socket ->
           socket.broadcast = true
           broadcastAddresses().forEach { address ->
-            socket.send(DatagramPacket(packet, packet.size, address, 9))
+            repeat(3) {
+              socket.send(DatagramPacket(packet, packet.size, address, 9))
+              Thread.sleep(100)
+            }
           }
         }
         promise.resolve(null)
